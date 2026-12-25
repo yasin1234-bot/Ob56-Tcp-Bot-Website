@@ -3127,7 +3127,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region,
                 clean_msg = inPuTMsG.strip()
 
                 # 🎵 Music commands
-                # /1-/5 = গান সিলেক্ট, শুধু 1-5 = ইমোট
+                # /a-/e = গান সিলেক্ট, শুধু a-e = ইমোট
                 music_text = msg_raw
                 if msg_raw.strip() in ("/a", "/b", "/c", "/d", "/e"):
                     music_text = msg_raw.strip()[1:]

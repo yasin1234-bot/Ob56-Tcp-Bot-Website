@@ -806,7 +806,7 @@ class MusicPlayer:
         lines = ["[FFFF00]Search:"]
         for i, r in enumerate(results, 1):
             lines.append(f"[FFFFFF]{i}. [00FFFF]{_clean_track_title(r['title'], 24)} [AAAAAA]({r['duration']})")
-        lines.append("[00FF00]Reply 1-5 to play")
+        lines.append("[00FF00]Reply a-e to play")
         await self.say("\n".join(lines))
 
     async def play(self, idx):
@@ -861,7 +861,17 @@ class MusicPlayer:
         cmd = text.strip()
         word, _, arg = cmd.partition(" ")
         word, arg = word.lower(), arg.strip()
-        pick = cmd in ("1", "2", "3", "4", "5") and owner in self.searches
+
+        # 🎯 গান সিলেক্ট: /a-/e (bot_core থেকে a-e হিসেবে আসে) অথবা 1-5
+        letter = word[1:] if len(word) == 2 and word.startswith("/") else word
+        pick_idx = None
+        if owner in self.searches:
+            if cmd in ("1", "2", "3", "4", "5"):
+                pick_idx = int(cmd) - 1
+            elif letter in ("a", "b", "c", "d", "e") and not arg:
+                pick_idx = ord(letter) - ord("a")
+        pick = pick_idx is not None
+
         names = ("/mhelp", "/search", "/play", "/stop", "/next", "/prev",
                  "/playlist", "/pdel", "/clear", "/loop")
         if not pick and word not in names:
@@ -872,7 +882,7 @@ class MusicPlayer:
 
         if pick:
             results = self.searches[owner]
-            n = int(cmd) - 1
+            n = pick_idx
             if n >= len(results):
                 await self.say("[FF0000]Invalid selection number.")
             elif len(self.playlist) >= MAX_PLAYLIST:
