@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:Outfit,system-ui,sans-serif;background:#05070f;color:#f4efe2;display:flex;justify-content:center;align-items:center;min-height:100vh}
+.phone{width:390px;height:790px;background:radial-gradient(circle at 80% 0,#24335f,#0b1022 45%);border:8px solid #c9a961;border-radius:44px;overflow-y:auto}
+@media(max-width:480px){.phone{width:100%;height:auto;min-height:100vh;border:0;border-radius:0}}
+header{padding:28px 20px 18px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:27px;color:#e8cd85}.pill{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:20px;border:1px solid #64748b}
+.on .pill{border-color:#34d399;color:#6ee7b7}
+.card{background:#141b33;border:1px solid #c9a96140;margin:14px;padding:18px;border-radius:22px;box-shadow:0 12px 30px #0006}
+label{display:block;margin-bottom:12px;color:#c9d1e8}
+input:not([type=checkbox]),select,textarea{width:100%;padding:12px;margin-top:5px;font:inherit;font-size:16px;color:#fff;background:#0b1022;border:1px solid #3a4673;border-radius:13px}
+:focus-visible{outline:2px solid #e8cd85}
+button{font:700 15px Outfit,sans-serif;border:0;border-radius:13px;padding:13px;color:#181204;background:linear-gradient(135deg,#f3df9f,#c39a45);cursor:pointer}
+.wide{width:100%}.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 14px}
+.go{background:#34d399}.halt{background:#fb923c}
+.out{background:#dc2626;color:#fff;padding:9px 16px;border-radius:30px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.clear{background:#263156;color:#f4efe2;padding:7px 13px}
+pre{background:#05070f;color:#a7f3d0;border-radius:14px;padding:12px;height:220px;overflow:auto;font-size:11px;white-space:pre-wrap;word-break:break-all}
+#msg{text-align:center;min-height:22px;margin-top:10px;color:#e8cd85}.note{color:#94a0c4;font-size:14px;margin-top:10px}.err{color:#fca5a5}
+#off{position:fixed;inset:0;background:#05070ff5;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:30px;text-align:center;z-index:9}
+#off[hidden]{display:none}#notice{white-space:pre-wrap;font-size:18px}#timer{font-size:52px;font-weight:700;color:#e8cd85;font-variant-numeric:tabular-nums}
+</style><style id="color">
+.phone{background:linear-gradient(-45deg,#1a0b3b,#063a5c,#4a0d52,#06443f);background-size:400% 400%;animation:sky 9s ease infinite;border-color:#8b5cf6}
+@keyframes sky{50%{background-position:100% 100%}}
+h1{background:linear-gradient(90deg,#22d3ee,#f472b6,#facc15,#4ade80,#22d3ee);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:run 4s linear infinite}
+@keyframes run{to{background-position:300% 0}}
+.eq i{background:#22d3ee;box-shadow:0 0 12px currentColor;color:#22d3ee}
+.eq i:nth-child(4n+2){background:#f472b6;color:#f472b6}.eq i:nth-child(4n+3){background:#facc15;color:#facc15}.eq i:nth-child(4n){background:#4ade80;color:#4ade80}
+.card{--c:#22d3ee;background:#0b1028b8;border:2px solid var(--c);box-shadow:0 0 22px -6px var(--c);animation:up .7s both}
+.card:nth-of-type(4n+2){--c:#f472b6}.card:nth-of-type(4n+3){--c:#facc15}.card:nth-of-type(4n+4){--c:#4ade80}
+.card:nth-of-type(2){animation-delay:.15s}.card:nth-of-type(3){animation-delay:.3s}.card:nth-of-type(4){animation-delay:.45s}
+.card b{color:var(--c);font-size:18px}
+@keyframes up{from{opacity:0;transform:translateY(40px)}}
+.big,button.wide:not(.go):not(.halt){color:#fff;background:linear-gradient(90deg,#7c3aed,#db2777,#f97316,#7c3aed);background-size:300% 100%;animation:run 3s linear infinite,beat 1.6s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.035);box-shadow:0 0 24px #db2777}}
+input:focus{border-color:#22d3ee!important;box-shadow:0 0 14px #22d3ee}
+.on .pill{animation:beat 1.2s infinite}
+.orb{position:fixed;width:90px;height:90px;border-radius:50%;filter:blur(28px);opacity:.55;pointer-events:none;animation:float 6s ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(60px,-90px) scale(1.4)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}h1{color:#22d3ee}}
+</style></head><body><i class="orb" style="top:12%;left:8%;background:#f472b6"></i><i class="orb" style="top:55%;left:65%;background:#22d3ee;animation-delay:-2s"></i><i class="orb" style="top:80%;left:15%;background:#facc15;animation-delay:-4s"></i><main class="phone">
+{% if not admin %}<header><h1>Admin panel</h1></header>
+<form class="card" method="post"><label>Admin password<input name="password" type="password" required></label><button class="wide">Sign in</button><p class="err">{{error}}</p></form>
+{% else %}<header><div class="top"><h1>Admin panel</h1><button class="out" onclick="act('logout').then(()=>location.reload())">Log out</button></div><span class="pill" id="state"></span></header>
+<form class="card" id="f"><label>Notice for users<textarea name="message" rows="4" maxlength="500" required>We are updating the website. Please wait.</textarea></label>
+<label>Turn back on after (minutes, 0 = manual)<input name="minutes" type="number" min="0" max="10080" value="0"></label>
+<button class="wide halt">Turn website off</button></form>
+<div class="card"><button class="wide go" onclick="act('on')">Turn website on</button></div>
+<p id="msg" role="status"></p><section class="card"><b id="count">Users</b><div id="users"></div></section>
+<script>
+const H={'X-CSRF':'{{csrf}}'},$=i=>document.getElementById(i);
+async function act(a,body){const r=await fetch('/admin-yasin/'+a,{method:'POST',headers:H,body});$('msg').textContent=(await r.json()).msg;await load()}
+$('f').onsubmit=e=>{e.preventDefault();if(e.submitter.dataset.sure){delete e.submitter.dataset.sure;e.submitter.textContent='Turn website off';act('off',new FormData(e.target))}else{e.submitter.dataset.sure=1;e.submitter.textContent='Tap again to stop all bots'}};
+async function load(){const r=await fetch('/admin-yasin/data');if(!r.ok)return location.reload();const j=await r.json(),s=j.site;
+ $('state').textContent=s.off?('Offline'+(s.left?', back in '+Math.ceil(s.left/60)+' min':'')):'Online';
+ $('count').textContent=j.users.length+' users, '+j.users.filter(u=>u.on).length+' bots running';
+ $('users').replaceChildren(...j.users.map(u=>{const d=document.createElement('div');d.className='head';d.style.marginTop='10px';d.textContent=u.name+(u.on?' (running)':'');
+  if(u.on){const b=document.createElement('button');b.className='clear';b.textContent='Stop';const f=new FormData();f.set('user',u.name);b.onclick=()=>act('stop',f);d.append(b)}return d}))}
+load();setInterval(load,3000);
+</script>{% endif %}</main></body></html>
