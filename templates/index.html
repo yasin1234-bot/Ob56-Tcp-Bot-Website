@@ -1,0 +1,138 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Bot Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:Outfit,system-ui,sans-serif;background:#05070f;color:#f4efe2;display:flex;justify-content:center;align-items:center;min-height:100vh}
+.phone{width:390px;height:790px;background:radial-gradient(circle at 80% 0,#24335f,#0b1022 45%);border:8px solid #c9a961;border-radius:44px;overflow-y:auto}
+@media(max-width:480px){.phone{width:100%;height:auto;min-height:100vh;border:0;border-radius:0}}
+header{padding:28px 20px 18px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:27px;color:#e8cd85}.pill{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:20px;border:1px solid #64748b}
+.on .pill{border-color:#34d399;color:#6ee7b7}
+.card{background:#141b33;border:1px solid #c9a96140;margin:14px;padding:18px;border-radius:22px;box-shadow:0 12px 30px #0006}
+label{display:block;margin-bottom:12px;color:#c9d1e8}
+input:not([type=checkbox]),select,textarea{width:100%;padding:12px;margin-top:5px;font:inherit;font-size:16px;color:#fff;background:#0b1022;border:1px solid #3a4673;border-radius:13px}
+:focus-visible{outline:2px solid #e8cd85}
+button{font:700 15px Outfit,sans-serif;border:0;border-radius:13px;padding:13px;color:#181204;background:linear-gradient(135deg,#f3df9f,#c39a45);cursor:pointer}
+.wide{width:100%}.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 14px}
+.go{background:#34d399}.halt{background:#fb923c}
+.out{background:#dc2626;color:#fff;padding:9px 16px;border-radius:30px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.clear{background:#263156;color:#f4efe2;padding:7px 13px}
+pre{background:#05070f;color:#a7f3d0;border-radius:14px;padding:12px;height:220px;overflow:auto;font-size:11px;white-space:pre-wrap;word-break:break-all}
+#msg{text-align:center;min-height:22px;margin-top:10px;color:#e8cd85}.note{color:#94a0c4;font-size:14px;margin-top:10px}.err{color:#fca5a5}
+#off{position:fixed;inset:0;background:#05070ff5;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:30px;text-align:center;z-index:9}
+#off[hidden]{display:none}#notice{white-space:pre-wrap;font-size:18px}#timer{font-size:52px;font-weight:700;color:#e8cd85;font-variant-numeric:tabular-nums}
+.eq{display:flex;gap:6px;align-items:flex-end;justify-content:center;height:60px;margin:14px 0}
+.eq i{width:8px;height:16px;border-radius:8px;background:linear-gradient(#f3df9f,#b8872f);animation:e .9s ease-in-out infinite alternate}
+.eq i:nth-child(2n){animation-delay:.35s}.eq i:nth-child(3n){animation-delay:.6s}@keyframes e{to{height:58px}}
+@media(prefers-reduced-motion:reduce){.eq i{animation:none;height:34px}}
+.center{text-align:center}.big{display:block;text-decoration:none;text-align:center;font-weight:700;padding:15px;border-radius:30px;color:#181204;background:linear-gradient(135deg,#f3df9f,#c39a45)}
+a{color:#e8cd85}.pw{position:relative}.pw input{padding-right:70px}.pw button{position:absolute;right:6px;bottom:7px;padding:7px 10px;font-size:13px;background:#263156;color:#f4efe2}
+.login input:not([type=checkbox]){border-radius:30px;padding:14px 18px}.login .wide{border-radius:30px;margin-top:6px}
+</style><style id="color">
+.phone{background:linear-gradient(-45deg,#1a0b3b,#063a5c,#4a0d52,#06443f);background-size:400% 400%;animation:sky 9s ease infinite;border-color:#8b5cf6}
+@keyframes sky{50%{background-position:100% 100%}}
+h1{background:linear-gradient(90deg,#22d3ee,#f472b6,#facc15,#4ade80,#22d3ee);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:run 4s linear infinite}
+@keyframes run{to{background-position:300% 0}}
+.eq i{background:#22d3ee;box-shadow:0 0 12px currentColor;color:#22d3ee}
+.eq i:nth-child(4n+2){background:#f472b6;color:#f472b6}.eq i:nth-child(4n+3){background:#facc15;color:#facc15}.eq i:nth-child(4n){background:#4ade80;color:#4ade80}
+.card{--c:#22d3ee;background:#0b1028b8;border:2px solid var(--c);box-shadow:0 0 22px -6px var(--c);animation:up .7s both}
+.card:nth-of-type(4n+2){--c:#f472b6}.card:nth-of-type(4n+3){--c:#facc15}.card:nth-of-type(4n+4){--c:#4ade80}
+.card:nth-of-type(2){animation-delay:.15s}.card:nth-of-type(3){animation-delay:.3s}.card:nth-of-type(4){animation-delay:.45s}
+.card b{color:var(--c);font-size:18px}
+@keyframes up{from{opacity:0;transform:translateY(40px)}}
+.big,button.wide:not(.go):not(.halt){color:#fff;background:linear-gradient(90deg,#7c3aed,#db2777,#f97316,#7c3aed);background-size:300% 100%;animation:run 3s linear infinite,beat 1.6s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.035);box-shadow:0 0 24px #db2777}}
+input:focus{border-color:#22d3ee!important;box-shadow:0 0 14px #22d3ee}
+.on .pill{animation:beat 1.2s infinite}
+.orb{position:fixed;width:90px;height:90px;border-radius:50%;filter:blur(28px);opacity:.55;pointer-events:none;animation:float 6s ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(60px,-90px) scale(1.4)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}h1{color:#22d3ee}}
+</style><style>
+.dash{display:flex;flex-direction:column}.dash header{display:flex;justify-content:space-between;align-items:center;padding:24px 18px 10px}.dash h1{font-size:28px}
+.view{flex:1}.view[hidden]{display:none}.dash .card{animation:up .5s both}
+.dash input:not([type=checkbox]),.dash select{margin:0 0 10px}.dash .eq{height:46px;margin:4px 0}
+.bot{display:flex;gap:13px;align-items:center;width:calc(100% - 28px);text-align:left;color:#fff}
+.av{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#7c3aed,#db2777,#f97316)}
+.chip{margin-left:auto;font-size:12px;font-weight:700;padding:6px 11px;border-radius:20px;border:1px solid;white-space:nowrap}
+.up{color:#3ee68a;box-shadow:0 0 12px #3ee68a88;animation:beat 1.6s infinite}.down{color:#ff5d6c;box-shadow:0 0 12px #ff5d6c88}
+.dash .row .reset{background:#4658d9;color:#fff}.dash .row .go{background:#168a4a;color:#fff}.dash .row .halt{background:#c2540a;color:#fff}
+.dash pre{border:2px solid #4ade80;box-shadow:0 0 24px -6px #4ade80;height:300px}.dash .del{display:block;width:calc(100% - 28px);margin:14px}
+nav{position:sticky;bottom:8px;margin:12px;display:grid;grid-template-columns:1fr 1fr;padding:7px;border-radius:30px;background:#0b1028f2;border:1px solid #8b5cf6;z-index:5}
+nav button{background:none;color:#aab1d8;border-radius:22px}nav button[aria-current=true]{color:#fff;background:linear-gradient(90deg,#7c3aed,#db2777,#f97316);box-shadow:0 0 20px #db2777aa}
+</style><style>
+.phone.dash{height:790px;min-height:0;overflow:hidden}
+@media(max-width:480px){body{min-height:0}.phone.dash{height:100vh;height:100dvh}}
+.dash header{flex:none;padding:14px 16px 8px;gap:10px}.dash header>div{min-width:0}.dash h1{font-size:24px}
+.dash .out{white-space:nowrap;flex:none;width:auto}.dash .del{width:calc(100% - 28px)}
+#sub .chip{display:table;margin:6px 0 0}
+.scroll{flex:1;min-height:0;overflow-y:auto}
+nav{position:static;flex:none;margin:6px 10px calc(8px + env(safe-area-inset-bottom));padding:5px}nav button{padding:11px}
+.dash .card{margin:10px 14px;padding:13px}.dash .eq{height:30px;margin:0}.dash .eq i{animation-name:small}@keyframes small{to{height:28px}}
+.dash input:not([type=checkbox]),.dash select{padding:10px 12px;margin-bottom:8px}.dash label{margin-bottom:8px}
+.dash pre{height:34vh;height:34dvh;min-height:150px}#msg{margin:4px 0;min-height:18px}
+</style></head><body><i class="orb" style="top:12%;left:8%;background:#f472b6"></i><i class="orb" style="top:55%;left:65%;background:#22d3ee;animation-delay:-2s"></i><i class="orb" style="top:80%;left:15%;background:#facc15;animation-delay:-4s"></i><main class="phone{% if user %} dash{% endif %}" id="app">
+{% if not user %}
+<header class="center"><p style="text-align:left"><a href="/">← Home</a></p><div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h1>Welcome back</h1><p class="note">Sign in to control your TCP bot</p></header>
+<form class="card login" method="post" action="/login">
+<label>Username<input name="user" required pattern="[A-Za-z0-9_]{3,20}" placeholder="yourname" autocomplete="username"></label>
+<label class="pw">Password<input id="pw" name="password" type="password" required minlength="6" placeholder="6 or more characters" autocomplete="current-password"><button type="button" onclick="const p=document.getElementById('pw'),h=p.type==='password';p.type=h?'text':'password';this.textContent=h?'Hide':'Show'">Show</button></label>
+<button class="wide">Sign in</button>
+<p class="note center">New here? Your account is created the first time you sign in.</p>
+<p class="err center" role="alert">{{ error }}</p></form>
+{% else %}
+<header><div><h1 id="title">Add bot</h1><p class="note" id="sub">Save and it starts</p></div><button class="out" id="logout">Log out</button></header>
+<div class="scroll"><div class="view" id="v-add"><div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><form class="card" id="f" autocomplete="off">
+<input name="uid" inputmode="numeric" required placeholder="Bot UID" aria-label="Bot UID">
+<input name="password" type="password" autocomplete="new-password" placeholder="Bot password" aria-label="Bot password">
+<input name="admin" inputmode="numeric" required placeholder="Admin UID" aria-label="Admin UID">
+<input name="guild" inputmode="numeric" required placeholder="Guild ID" aria-label="Guild ID">
+<select name="region" aria-label="Region">{% for r in regions %}<option>{{r}}</option>{% endfor %}</select>
+<label><input type="checkbox" name="join"> Join guild on start</label>
+<button class="wide">Save and start</button></form></div>
+<div class="view" id="v-bots" hidden></div>
+<div class="view" id="v-console" hidden>
+<div class="row"><button class="go" data-a="start">▶ Start</button><button class="halt" data-a="stop">■ Stop</button><button class="reset" data-a="start">↻ Reset</button></div>
+<section class="card"><div class="head"><b>Live logs</b><button class="clear" data-a="clear">Clear</button></div><pre id="log"></pre></section>
+<button class="out del" id="del">Delete this bot</button></div>
+<p id="msg" role="status"></p></div>
+<nav><button id="t-add">＋ Add bot</button><button id="t-bots">▤ My bots</button></nav>
+<script>
+const H={'X-CSRF':'{{csrf}}'},$=i=>document.getElementById(i);let view='add',sel='',bots=[],last='';
+async function act(a,body){const r=await fetch('/api/'+a,{method:'POST',headers:H,body});const j=await r.json();$('msg').textContent=j.msg;return j}
+async function send(a){const f=new FormData();f.set('id',sel);await act(a,f);await poll()}
+function show(v){view=v;for(const n of ['add','bots','console'])$('v-'+n).hidden=n!==v;
+ $('t-add').setAttribute('aria-current',v==='add');$('t-bots').setAttribute('aria-current',v!=='add');$('msg').textContent='';
+ $('del').textContent='Delete this bot';delete $('del').dataset.sure;draw()}
+function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;return e}
+const chip=on=>el('span','chip '+(on?'up':'down'),on?'● Online':'● Offline');
+function draw(){const x=bots.find(b=>b.id===sel);
+ if(view==='add'){$('title').textContent='Add bot';$('sub').textContent='Save and it starts'}
+ if(view==='bots'){$('title').textContent='My bots';$('sub').textContent=bots.length+(bots.length===1?' bot, ':' bots, ')+bots.filter(b=>b.on).length+' online'}
+ if(view==='console'){if(!x)return show('bots');$('title').textContent='‹ '+x.id;$('sub').replaceChildren('Guild '+x.guild+', Region '+x.region+' ',chip(x.on))}
+ const now=JSON.stringify(bots);if(now===last)return;last=now;
+ $('v-bots').replaceChildren(...(bots.length?bots.map(b=>{const c=el('button','card bot'),t=el('div','');t.append(el('b','',b.id),el('p','note','Region '+b.region));
+  c.append(el('span','av','♫'),t,chip(b.on));c.onclick=()=>{sel=b.id;$('log').textContent='';show('console');poll()};return c}):[el('p','card','No bots yet. Add one from the Add bot tab.')]))}
+async function poll(){const id=sel,r=await fetch('/api/status?id='+id);if(!r.ok)return location.reload();const j=await r.json();if(id!==sel)return;
+ bots=j.bots;$('app').classList.toggle('on',bots.some(b=>b.on));draw();
+ const l=$('log'),t=j.logs.join('\n')||'No logs yet';if(l.textContent!==t){l.textContent=t;l.scrollTop=l.scrollHeight}}
+$('f').onsubmit=async e=>{e.preventDefault();const j=await act('save',new FormData(e.target));if(j.ok){e.target.reset();sel=j.id;$('log').textContent='';await poll();show('console')}};
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>send(b.dataset.a));
+$('del').onclick=async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}await send('delete');sel='';show('bots')};
+$('logout').onclick=()=>act('logout').then(()=>location.reload());
+$('title').onclick=()=>view==='console'&&show('bots');
+$('t-add').onclick=()=>show('add');$('t-bots').onclick=()=>show('bots');
+show('add');poll();setInterval(poll,2500);
+</script>{% endif %}<div id="off" role="alert" {% if not site.off %}hidden{% endif %}><h1>Website is offline</h1><p id="notice">{{site.message}}</p><div id="timer"></div></div>
+<script>
+let wasOff={{ 'true' if site.off else 'false' }};
+async function watch(){try{const s=await(await fetch('/api/site')).json();
+ if(wasOff!==s.off)return location.reload();
+ document.getElementById('notice').textContent=s.message;
+ const p=n=>String(n).padStart(2,'0'),t=s.left;
+ document.getElementById('timer').textContent=t?p(t/3600|0)+':'+p(t%3600/60|0)+':'+p(t%60):''}catch(e){}
+ setTimeout(watch,1000)}
+watch();
+</script>
+</main></body></html>
