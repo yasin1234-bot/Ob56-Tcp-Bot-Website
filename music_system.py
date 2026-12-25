@@ -16,16 +16,6 @@ HELP_TRACK = os.path.join(BASE_DIR, "help.mp3")       # help ভয়েস
 MAX_SECONDS = 900      # ১৫ মিনিটের বড় গান ডাউনলোড হবে না (RAM বাঁচাতে)
 MAX_PLAYLIST = 30
 
-# ── Cache ও playlist সেভ ─────────────────────────────────────
-PLAYLIST_FILE = os.path.join(BASE_DIR, "music_playlist.json")
-CACHE_DIR = os.path.join(BASE_DIR, "music_cache")
-MAX_CACHE_FILES = 60
-YTDLP_COOKIES = os.environ.get("YTDLP_COOKIES", "")   # YouTube bot-check এ cookies.txt এর path
-
-# সার্চের ফলাফল সিলেক্ট করার কমান্ড: /a = ১ নম্বর, /b = ২ নম্বর ... /e = ৫ নম্বর
-SEARCH_LABELS = ["a", "b", "c", "d", "e"]
-PICK_CMDS = {f"/{l}": i for i, l in enumerate(SEARCH_LABELS)}
-
 APP_ID = "FFD58FB4F76F648C2A5E21EBCFA3AAE81B4C9B7D97"
 VOICE_DISPATCHERS = [("148.222.67.12", 6674), ("148.222.82.60", 6674)]
 VOICE_UUID = "549d9699-0c7f-4b19-89c5-4f5b56ea9708"
@@ -177,6 +167,7 @@ async def opus_frames_from_file(path: str, bitrate: str = "24k") -> List[bytes]:
 
 def _clean_track_title(raw: str, max_len: int = 26) -> str:
     """Shorten YouTube titles cleanly for Free Fire's narrow in-game chat box."""
+    import re
     s = str(raw or "Unknown").strip()
     s = re.sub(r'["\'`]+', "", s)
     s = re.sub(r'\([^)]*(?:official|lyric|audio|video|hd|4k|8k|full\s*song|slowed|reverb|status)[^)]*\)', '', s, flags=re.I)
@@ -192,39 +183,6 @@ def _clean_track_title(raw: str, max_len: int = 26) -> str:
             cut = cut.rsplit(" ", 1)[0]
         s = cut.rstrip(" -|/,(")
     return s or "Track"
-
-
-def _video_id(url: str) -> str:
-    m = re.search(r"(?:v=|youtu\.be/)([\w-]{6,})", url or "")
-    return m.group(1) if m else re.sub(r"\W", "_", url or "x")[-40:]
-
-
-def _file_ok(path: str) -> bool:
-    return os.path.exists(path) and os.path.getsize(path) > 1024
-
-
-def _ytdlp_args(outtmpl: str, url: str, attempt: int = 0) -> List[str]:
-    args = ["-f", "bestaudio/best", "-x", "--audio-format", "mp3",
-            "--no-playlist", "--no-warnings", "-o", outtmpl]
-    if attempt == 1:   # ২য় চেষ্টায় অন্য client দিয়ে আবার চেষ্টা
-        args += ["--extractor-args", "youtube:player_client=web"]
-    if YTDLP_COOKIES and os.path.exists(YTDLP_COOKIES):
-        args += ["--cookies", YTDLP_COOKIES]
-    return args + [url]
-
-
-def _load_playlist():
-    try:
-        with open(PLAYLIST_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        items = [s for s in data.get("playlist", []) if isinstance(s, dict) and s.get("url")]
-        items = items[:MAX_PLAYLIST]
-        idx = int(data.get("index", -1))
-        if idx >= len(items):
-            idx = len(items) - 1
-        return items, idx
-    except Exception:
-        return [], -1
 
 
 class VoiceUDP:
@@ -615,9 +573,10 @@ class MusicPlayer:
         self._voice_task = None
         self._main_loop = None
         self.room_id = None
-        self.playlist, self.index = _load_playlist()   # restart এর পরেও প্লেলিস্ট ফিরে আসবে
+        self.playlist: List[Dict] = []
+        self.index = -1
         self.loop_all = False
-        self.searches: Dict[str, List[Dict]] = {}   # owner -> সার্চের ফলাফল
+        self.searches: Dict[str, List[Dict]] = {}   # chat+uid -> results
         self._gen = 0          # পুরোনো ডাউনলোড বাতিল করার জন্য
         self._playing = False
         self._stopped = False
@@ -644,66 +603,7 @@ class MusicPlayer:
     def voice_on(self):
         return bool(self._active_voice_client and self._active_voice_client.is_running)
 
-    # ── Playlist / cache helpers ────────────────────────────────
-    def _save_playlist(self):
-        try:
-            tmp = PLAYLIST_FILE + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump({"playlist": self.playlist, "index": self.index}, f, ensure_ascii=False)
-            os.replace(tmp, PLAYLIST_FILE)
-        except Exception as e:
-            print(f"[MUSIC] playlist save error: {e}")
-
-    def has_search(self, owner) -> bool:
-        return owner in self.searches
-
-    def _find_url(self, url):
-        for i, s in enumerate(self.playlist):
-            if s.get("url") == url:
-                return i
-        return None
-
-    def _trim_cache(self):
-        try:
-            files = [os.path.join(CACHE_DIR, f) for f in os.listdir(CACHE_DIR) if f.endswith(".mp3")]
-            files.sort(key=os.path.getmtime, reverse=True)
-            for old in files[MAX_CACHE_FILES:]:
-                os.remove(old)
-        except Exception:
-            pass
-
-    async def _get_track(self, song):
-        """(path, error_text) রিটার্ন করে। আগে cache দেখে, না থাকলে download (২ বার চেষ্টা)।"""
-        dur = song.get("duration_sec") or 0
-        if dur and dur > MAX_SECONDS:
-            return None, "[FF0000]১৫ মিনিটের বেশি! "
-        os.makedirs(CACHE_DIR, exist_ok=True)
-        path = os.path.join(CACHE_DIR, f"{_video_id(song['url'])}.mp3")
-        if _file_ok(path):
-            os.utime(path)                       # cache কে সাম্প্রতিক করে রাখে
-            return path, None
-        if not shutil.which("ffmpeg"):
-            print("[MUSIC] ffmpeg installed নেই")
-            return None, "[FF0000]ffmpeg নেই! "
-        err = ""
-        for attempt in range(2):
-            tmp = tempfile.mkdtemp(prefix="dl_", dir=CACHE_DIR)
-            try:
-                code, _, err = await self._ytdlp(*_ytdlp_args(os.path.join(tmp, "track.%(ext)s"), song["url"], attempt))
-                out = os.path.join(tmp, "track.mp3")
-                if code == 0 and _file_ok(out):
-                    shutil.move(out, path)
-                    self._trim_cache()
-                    return path, None
-            finally:
-                shutil.rmtree(tmp, ignore_errors=True)
-            print(f"[MUSIC] download attempt {attempt + 1} failed: {err[-300:]}")
-            await asyncio.sleep(2)
-        if "sign in" in err.lower() or "not a bot" in err.lower():
-            print("[MUSIC] YouTube bot-check: YTDLP_COOKIES env var সেট করুন")
-        return None, ""
-
-    # ── Invite / sticker / clip voice ───────────────────────────
+    # ── Voice / UDP ─────────────────────────────────────────────
     async def _stop_voice_session(self):
         task, self._voice_task = self._voice_task, None
         if task and not task.done():
@@ -893,8 +793,7 @@ class MusicPlayer:
                     d = json.loads(line)
                     results.append({"title": d.get("title") or "Unknown",
                                     "url": f"https://www.youtube.com/watch?v={d['id']}",
-                                    "duration": d.get("duration_string") or "?",
-                                    "duration_sec": d.get("duration") or 0})
+                                    "duration": d.get("duration_string") or "?"})
                 except Exception:
                     pass
         except Exception as e:
@@ -903,11 +802,11 @@ class MusicPlayer:
         if not results:
             await self.say("[FF0000]No results found. (yt-dlp check করুন)")
             return
-        self.searches[owner] = results          # নতুন সার্চ হলে আগের ফলাফল বদলে যায়
+        self.searches[owner] = results
         lines = ["[FFFF00]Search:"]
-        for i, r in enumerate(results):
-            lines.append(f"[FFFFFF]/{SEARCH_LABELS[i]} [00FFFF]{_clean_track_title(r['title'], 24)} [AAAAAA]({r['duration']})")
-        lines.append("[00FF00]Select: /a - /e")
+        for i, r in enumerate(results, 1):
+            lines.append(f"[FFFFFF]{i}. [00FFFF]{_clean_track_title(r['title'], 24)} [AAAAAA]({r['duration']})")
+        lines.append("[00FF00]Reply 1-5 to play")
         await self.say("\n".join(lines))
 
     async def play(self, idx):
@@ -917,26 +816,32 @@ class MusicPlayer:
         self._halt()
         gen = self._gen
         self.index, self._stopped = idx, False
-        self._save_playlist()
         song = self.playlist[idx]
         title = _clean_track_title(song["title"], 28)
         if not self.voice_on():
             await self.say("[FFFF00]Saved to playlist! /join <code> দিন বা বটকে invite করুন।")
             return
         await self.say(f"[00FF00]Loading: [00FFFF]{title}")
+        tmp = tempfile.mkdtemp(prefix="musicff_")
         self._loading = True
         try:
-            path, fail_text = await self._get_track(song)
+            code, _, err = await self._ytdlp(
+                "-x", "--audio-format", "mp3", "--no-playlist",
+                "--match-filter", f"duration < {MAX_SECONDS}",
+                "-o", os.path.join(tmp, "track.%(ext)s"), song["url"])
             if gen != self._gen:
                 return
-            if path and await self._queue_file(path, gen):
+            path = os.path.join(tmp, "track.mp3")
+            if code == 0 and os.path.exists(path) and await self._queue_file(path, gen):
                 await self.say(f"[00FF00]Now playing: [00FFFF]{title}")
             elif gen == self._gen:
-                await self.say(f"{fail_text or '[FF0000]Download failed! '}/next দিন।")
+                print(f"[MUSIC] download failed: {err[:200]}")
+                await self.say("[FF0000]Download failed! /next দিন।")
         except Exception as e:
             print(f"[MUSIC] play error: {e}")
             await self.say("[FF0000]Playback error!")
         finally:
+            shutil.rmtree(tmp, ignore_errors=True)
             if gen == self._gen:
                 self._loading = False
 
@@ -956,10 +861,9 @@ class MusicPlayer:
         cmd = text.strip()
         word, _, arg = cmd.partition(" ")
         word, arg = word.lower(), arg.strip()
+        pick = cmd in ("1", "2", "3", "4", "5") and owner in self.searches
         names = ("/mhelp", "/search", "/play", "/stop", "/next", "/prev",
                  "/playlist", "/pdel", "/clear", "/loop")
-        pick_idx = PICK_CMDS.get(word) if not arg else None
-        pick = pick_idx is not None and owner in self.searches
         if not pick and word not in names:
             return False
         if word == "/stop" and arg:          # "/stop <uid>", "/stop msg" ইত্যাদি আগের মতো
@@ -967,27 +871,23 @@ class MusicPlayer:
         self._say = send
 
         if pick:
-            results = self.searches[owner]   # search মোছা হয় না, তাই বারবার /a চাপলে একই গান
-            if pick_idx >= len(results):
-                await self.say("[FF0000]Invalid selection.")
-                return True
-            song = results[pick_idx]
-            idx = self._find_url(song["url"])
-            if idx is not None:              # আগে যোগ হওয়া গান → আবার চাপলে একই গান, duplicate না
-                self._spawn(self.play(idx))
+            results = self.searches[owner]
+            n = int(cmd) - 1
+            if n >= len(results):
+                await self.say("[FF0000]Invalid selection number.")
             elif len(self.playlist) >= MAX_PLAYLIST:
                 await self.say("[FF0000]Playlist full! /clear দিন।")
             else:
-                self.playlist.append(dict(song))
-                self._save_playlist()
-                if self._playing or self._loading:
+                del self.searches[owner]
+                self.playlist.append(results[n])
+                if self.index >= 0 and (self._playing or self._loading):
                     await self.say(f"[00FF00]Added #{len(self.playlist)}: [00FFFF]"
-                                   f"{_clean_track_title(song['title'], 28)}")
+                                   f"{_clean_track_title(results[n]['title'], 28)}")
                 else:
                     self._spawn(self.play(len(self.playlist) - 1))
         elif word == "/mhelp":
-            await self.say("[FFFF00]Music Commands:\n[00FF00]/search <song>\n/a /b /c /d /e (search pick)\n"
-                           "/play [num]\n/stop\n/next  /prev\n/playlist\n/pdel <num>\n/clear\n/loop")
+            await self.say("[FFFF00]Music Commands:\n[00FF00]/search <song>\n/play [num]\n/stop\n"
+                           "/next  /prev\n/playlist\n/pdel <num>\n/clear\n/loop")
         elif word == "/search":
             if not arg:
                 await self.say("[FFFF00]Usage: /search <song name>")
@@ -1029,13 +929,11 @@ class MusicPlayer:
                     self.index = n - 1
                 elif n < self.index:
                     self.index -= 1
-                self._save_playlist()
                 await self.say(f"[00FF00]Removed: {_clean_track_title(song['title'], 28)}")
         elif word == "/clear":
             self._halt()
             self.playlist.clear()
             self.index = -1
-            self._save_playlist()
             await self.say("[00FF00]Playlist cleared.")
         elif word == "/loop":
             self.loop_all = not self.loop_all
