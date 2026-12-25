@@ -203,11 +203,11 @@ def _file_ok(path: str) -> bool:
     return os.path.exists(path) and os.path.getsize(path) > 1024
 
 
-def _ytdlp_args(outtmpl: str, url: str) -> List[str]:
+def _ytdlp_args(outtmpl: str, url: str, attempt: int = 0) -> List[str]:
     args = ["-f", "bestaudio/best", "-x", "--audio-format", "mp3",
-            "--no-playlist", "--no-warnings", "--force-ipv4",
-            "--extractor-args", "youtube:player_client=android,web",
-            "-o", outtmpl]
+            "--no-playlist", "--no-warnings", "-o", outtmpl]
+    if attempt == 1:   # ২য় চেষ্টায় অন্য client দিয়ে আবার চেষ্টা
+        args += ["--extractor-args", "youtube:player_client=web"]
     if YTDLP_COOKIES and os.path.exists(YTDLP_COOKIES):
         args += ["--cookies", YTDLP_COOKIES]
     return args + [url]
@@ -689,7 +689,7 @@ class MusicPlayer:
         for attempt in range(2):
             tmp = tempfile.mkdtemp(prefix="dl_", dir=CACHE_DIR)
             try:
-                code, _, err = await self._ytdlp(*_ytdlp_args(os.path.join(tmp, "track.%(ext)s"), song["url"]))
+                code, _, err = await self._ytdlp(*_ytdlp_args(os.path.join(tmp, "track.%(ext)s"), song["url"], attempt))
                 out = os.path.join(tmp, "track.mp3")
                 if code == 0 and _file_ok(out):
                     shutil.move(out, path)
