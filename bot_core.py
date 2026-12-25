@@ -3127,17 +3127,13 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region,
                 clean_msg = inPuTMsG.strip()
 
                 # 🎵 Music commands
-                # /a-/e = গান সিলেক্ট, শুধু a-e = ইমোট
-                music_text = msg_raw
-                if msg_raw.strip() in ("/a", "/b", "/c", "/d", "/e"):
-                    music_text = msg_raw.strip()[1:]
-                elif msg_raw.strip() in ("a", "b", "c", "d", "e"):
-                    music_text = None
-
-                if music_text is not None and str(uid) != str(bot_uid) and await music.handle_command(
+                # /a-/e = সার্চের গান সিলেক্ট, /play N = প্লেলিস্টের গান
+                # bare 1-5 ইমোট হিসেবেই থাকবে
+                music_text = msg_raw.strip()
+                if str(uid) != str(bot_uid) and await music.handle_command(
                         music_text, (chat_id, uid),
                         lambda t, XX=XX, uid=uid, chat_id=chat_id: safe_send_message(
-                            XX, t.replace("Reply a-e", "Reply /a-/e"), uid, chat_id, key, iv)):
+                            XX, t, uid, chat_id, key, iv)):
                     continue
 
                 if str(uid) == str(admin_uid):
